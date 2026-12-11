@@ -60,10 +60,10 @@ export const ROUTINE = {
     type: 'Full body', level: 'Fácil',
     cardio: 'Caminadora 40 min · inclinación 6–10 % · ritmo cómodo',
     exercises: [
-      { id: 'prensa', img: 'Leg_Press', name: 'Prensa de piernas', sets: 3, reps: '12', rest: 60, tip: 'Peso moderado, hoy es día ligero.', alts: ['Sentadilla en Smith'] },
-      { id: 'press_pecho_maq', img: 'Leverage_Chest_Press', name: 'Press de pecho en máquina', sets: 3, reps: '12', rest: 60, tip: 'Peso moderado.', alts: ['Press banca con mancuernas'] },
-      { id: 'jalon', img: 'Wide-Grip_Lat_Pulldown', name: 'Jalón al pecho', sets: 3, reps: '12', rest: 60, tip: 'Peso moderado.', alts: ['Dominadas asistidas en máquina'] },
-      { id: 'remo_polea', img: 'Seated_Cable_Rows', name: 'Remo sentado en polea', sets: 3, reps: '12', rest: 60, tip: 'Peso moderado.', alts: ['Remo en máquina'] },
+      { id: 'prensa', img: 'Leg_Press', name: 'Prensa de piernas', sets: 3, reps: '12', rest: 90, tip: 'Peso moderado, hoy es día ligero.', alts: ['Sentadilla en Smith'] },
+      { id: 'press_pecho_maq', img: 'Leverage_Chest_Press', name: 'Press de pecho en máquina', sets: 3, reps: '12', rest: 90, tip: 'Peso moderado.', alts: ['Press banca con mancuernas'] },
+      { id: 'jalon', img: 'Wide-Grip_Lat_Pulldown', name: 'Jalón al pecho', sets: 3, reps: '12', rest: 90, tip: 'Peso moderado.', alts: ['Dominadas asistidas en máquina'] },
+      { id: 'remo_polea', img: 'Seated_Cable_Rows', name: 'Remo sentado en polea', sets: 3, reps: '12', rest: 90, tip: 'Peso moderado.', alts: ['Remo en máquina'] },
       { id: 'crunch_maq', img: 'Ab_Crunch_Machine', name: 'Crunch en máquina', sets: 2, reps: '15', rest: 45, tip: 'Suave, exhala al contraer.', alts: ['Crunch en polea', 'Crunch en colchoneta'] }
     ]
   },
