@@ -405,7 +405,7 @@ function render() {
   if (!S.user) { root.innerHTML = viewAuth(); return; }
   if (!S.ready) { root.innerHTML = '<div class="loading">Cargando tus datos…</div>'; return; }
   const views = { hoy: viewHoy, agua: viewAgua, historial: viewHistorial, perfil: viewPerfil };
-  root.innerHTML = `${viewHeader()}<main id="main">${views[S.tab]()}</main><div id="bottomBar">${bottomBarHTML()}</div>${viewNav()}${S.sheet ? viewSheet() : ''}`;
+  root.innerHTML = `${viewHeader()}<main id="main">${views[S.tab]()}</main><div id="bottomBar">${bottomBarHTML()}</div>${viewNav()}${S.sheet ? viewSheet() : ''}${S.summary && S.session?.endedAt ? viewSummary() : ''}`;
   updateTimer();
 }
 
@@ -460,7 +460,10 @@ function timerBlockHTML() {
     <button class="link-btn" data-action="resetTimer">${I('timer')} Reiniciar cronómetro a 0</button>`;
   }
   return `<div class="done-box">${I('check')}<div><b>Entrenamiento guardado</b><small>${fmtMin(s.durationMin)} · ~${sessionKcal(s)} kcal · ${sessionSets(s)} series · ${Math.round(sessionVolume(s)).toLocaleString('es-PE')} kg movidos</small></div></div>
-          <button class="btn ghost block" data-action="resume">Reanudar cronómetro</button>`;
+          <div class="row2">
+            <button class="btn ghost" data-action="showSummary">Ver resumen</button>
+            <button class="btn ghost" data-action="resume">Reanudar</button>
+          </div>`;
 }
 
 function viewHoy() {
@@ -560,6 +563,10 @@ function viewHoy() {
     </div>
   </section>
 
+  ${s?.startedAt && !s.endedAt ? `
+  <button class="btn danger block big finish-all" data-action="finish">${I('stop')} Terminar entrenamiento</button>
+  <p class="muted small center">Puedes terminar aunque te falten ejercicios. Verás tu resumen.</p>` : ''}
+
   <section class="card week">
     <h2 class="section-title in">Tu semana</h2>
     ${WEEK_ORDER.map((i) => {
@@ -625,6 +632,50 @@ function bottomBarHTML() {
     </div>`;
   }
   return '';
+}
+
+function viewSummary() {
+  const s = S.session;
+  const r = ROUTINE[s.dayIdx ?? currentDayIdx()];
+  const rows = r.exercises.map((e) => {
+    const se = s.exercises?.[e.id];
+    const sets = se?.sets || Array.from({ length: e.sets }, () => ({}));
+    const done = setsDone(sets);
+    const best = Math.max(0, ...sets.filter(isSetDone).map((x) => parseFloat(x.kg) || 0));
+    const state = done >= sets.length ? 'full' : done > 0 ? 'part' : 'none';
+    const label = state === 'full' ? 'Completo' : state === 'part' ? `${done} de ${sets.length}` : 'No hecho';
+    return `<li class="sum-row ${state}">
+      <span class="sum-ic">${state === 'none' ? I('minus') : I('check')}</span>
+      <span class="sum-name"><b>${esc(se?.name || e.name)}</b><small>${done ? `${done} ${done === 1 ? 'serie' : 'series'}${best ? ` · máx ${best} kg` : ''}` : 'Sin series'}</small></span>
+      <span class="sum-state">${label}</span>
+    </li>`;
+  }).join('');
+  const total = r.exercises.reduce((a, e) => a + (s.exercises?.[e.id]?.sets?.length || e.sets), 0);
+  const done = sessionSets(s);
+  const pct = total ? Math.round((done / total) * 100) : 100;
+  const head = pct >= 100 ? '¡Entrenamiento completo!' : pct >= 50 ? '¡Buen trabajo hoy!' : 'Lo importante es que viniste';
+  return `
+  <div class="summary" role="dialog" aria-label="Resumen del entrenamiento">
+    <div class="summary-in">
+      <div class="sum-top">
+        <span class="sum-badge">${I('check')}</span>
+        <h2>${head}</h2>
+        <p class="muted">${esc(r.title)} · ${prettyDate(s.date)}</p>
+      </div>
+      <div class="sum-stats">
+        <div><b>${fmtMin(s.durationMin)}</b><span>tiempo</span></div>
+        <div><b>~${sessionKcal(s)}</b><span>kcal</span></div>
+        <div><b>${done}/${total}</b><span>series (${pct}%)</span></div>
+        <div><b>${Math.round(sessionVolume(s)).toLocaleString('es-PE')}</b><span>kg movidos</span></div>
+      </div>
+      <h3 class="section-title in">Ejercicios</h3>
+      <ul class="sum-list">${rows}
+        ${s.cardioDone ? `<li class="sum-row full"><span class="sum-ic">${I('walk')}</span><span class="sum-name"><b>Cardio</b><small>${s.cardioMin ? s.cardioMin + ' min' : 'Hecho'}</small></span><span class="sum-state">Completo</span></li>` : ''}
+      </ul>
+      <p class="sum-quote">“${esc(phraseFor(new Date()))}”</p>
+      <button class="btn primary block big" data-action="closeSummary">Listo</button>
+    </div>
+  </div>`;
 }
 
 function viewSheet() {
@@ -862,9 +913,10 @@ const ACTIONS = {
     s.endedAt = Date.now();
     s.durationMin = Math.max(1, Math.round((s.endedAt - s.startedAt) / 60000));
     S.work = null; S.rest = null; S.restDone = null; keepAwake(false);
+    S.summary = true;
     saveSession(true);
     render();
-    toast(`💪 Entrenamiento guardado: ${fmtMin(s.durationMin)}`);
+
   },
   resetTimer() {
     const s = S.session;
@@ -874,6 +926,8 @@ const ACTIONS = {
     updateTimer();
     toast('Cronómetro en 0 · ¡a darle!');
   },
+  showSummary() { S.summary = true; render(); },
+  closeSummary() { S.summary = false; render(); window.scrollTo(0, 0); },
   resume() { S.session.endedAt = null; saveSession(true); render(); },
 
   toggleEx(el) {

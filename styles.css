@@ -374,3 +374,28 @@ label.check input { margin: 0; }
 
 .warn { background: rgba(255,176,32,.12); color: var(--amber); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
 .ok-line { display: flex; gap: 8px; align-items: center; color: var(--accent); font-weight: 700; margin: 8px 0; }
+
+/* Terminar y resumen */
+.finish-all { margin-top: 4px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.summary { position: fixed; inset: 0; z-index: 40; background: var(--bg); overflow-y: auto; animation: fade .2s ease-out; }
+.summary-in { max-width: 560px; margin: 0 auto; padding: calc(24px + var(--safe-t)) 16px calc(24px + var(--safe-b)); display: flex; flex-direction: column; gap: 16px; }
+.sum-top { text-align: center; }
+.sum-badge { width: 64px; height: 64px; border-radius: 20px; background: var(--accent); color: var(--accent-ink); display: inline-grid; place-items: center; margin-bottom: 12px; }
+.sum-badge .ic { width: 32px; height: 32px; }
+.sum-top h2 { font-size: 26px; }
+.sum-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sum-stats div { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+.sum-stats b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+.sum-stats span { font-size: 13px; color: var(--muted); }
+.sum-list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+.sum-row { display: grid; grid-template-columns: 32px 1fr auto; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.sum-row:last-child { border-bottom: 0; }
+.sum-ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--card-2); color: var(--muted); }
+.sum-row.full .sum-ic { background: var(--accent); color: var(--accent-ink); }
+.sum-row.part .sum-ic { background: rgba(255,176,32,.15); color: var(--amber); }
+.sum-name small { display: block; font-size: 13px; color: var(--muted); }
+.sum-state { font-size: 13px; font-weight: 700; color: var(--muted); }
+.sum-row.full .sum-state { color: var(--accent); }
+.sum-row.part .sum-state { color: var(--amber); }
+.sum-quote { text-align: center; font-weight: 600; color: var(--muted); margin: 4px 8px; }
