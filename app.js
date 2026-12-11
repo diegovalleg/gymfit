@@ -258,6 +258,14 @@ function startRest(id) {
   S.rest = { until: Date.now() + secs * 1000, total: secs * 1000, next: nextPending(id) };
   S.restDone = null;
 }
+async function restNotify(nx) {
+  try {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const reg = await navigator.serviceWorker?.getRegistration();
+    const body = nx ? `Serie ${nx.i + 1} · ${exName(nx.exId)}` : 'Siguiente ejercicio';
+    reg?.showNotification('⏱️ ¡Descanso terminado!', { body, icon: 'icons/icon-192.png', tag: 'descanso', renotify: true });
+  } catch (e) { /* sin notificación */ }
+}
 function refreshBar() {
   const el = document.getElementById('bottomBar');
   if (el) el.innerHTML = bottomBarHTML();
@@ -300,6 +308,7 @@ function updateRest() {
     S.restDone = S.rest.next;
     S.rest = null;
     beep();
+    restNotify(S.restDone);
     if (S.restDone) refreshBar(); else { refreshBar(); toast('Descanso terminado'); }
     return;
   }
