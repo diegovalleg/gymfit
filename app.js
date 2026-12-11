@@ -158,6 +158,16 @@ const firstIncomplete = (r, s) => r.exercises.find((e) => {
 const sessionVolume = (s) => Object.values(s.exercises || {}).reduce(
   (a, e) => a + (e.sets || []).reduce((b, x) => b + (parseFloat(x.kg) || 0) * (parseFloat(x.reps) || 0), 0), 0);
 const sessionSets = (s) => Object.values(s.exercises || {}).reduce((a, e) => a + setsDone(e.sets), 0);
+// Calorías estimadas (MET × kg × horas). Pesas en máquinas ≈ 3.5 MET, caminadora inclinada ~5 km/h ≈ 6 MET.
+function sessionKcal(sess, nowMs = Date.now()) {
+  if (!sess) return 0;
+  const kg = parseFloat(S.profile.weight) || 0;
+  let total = sess.durationMin || (sess.startedAt && !sess.endedAt ? (nowMs - sess.startedAt) / 60000 : 0);
+  const cardio = sess.cardioDone ? (parseFloat(sess.cardioMin) || 0) : 0;
+  if (cardio > total) total = cardio;
+  const strength = Math.max(0, total - cardio);
+  return Math.round(3.5 * kg * (strength / 60) + 6 * kg * (cardio / 60));
+}
 const isTrained = (s) => !!s && (!!s.startedAt || sessionSets(s) > 0 || s.cardioDone);
 
 /* ---------- Agua ---------- */
@@ -285,6 +295,7 @@ function updateTimer() {
   const s = S.session;
   if (!s?.startedAt || s.endedAt) return;
   const t = fmtClock(Date.now() - s.startedAt);
+  const k = document.getElementById('kcalLive'); if (k) k.textContent = `~${sessionKcal(s)} kcal`;
   const a = document.getElementById('timer'); if (a) a.textContent = t;
   const b = document.getElementById('chipTimer'); if (b) b.textContent = '● ' + t;
 }
@@ -418,11 +429,12 @@ function timerBlockHTML() {
   }
   if (!s.endedAt) {
     return `<div class="live-row">
-      <div><div class="label">Tiempo en el gym</div><div class="timer" id="timer">00:00</div></div>
+      <div><div class="label">Tiempo en el gym</div><div class="timer" id="timer">00:00</div><div class="kcal-live" id="kcalLive">~${sessionKcal(s)} kcal</div></div>
       <button class="btn danger" data-action="finish">${I('stop')} Terminar</button>
-    </div>`;
+    </div>
+    <button class="link-btn" data-action="resetTimer">${I('timer')} Reiniciar cronómetro a 0</button>`;
   }
-  return `<div class="done-box">${I('check')}<div><b>Entrenamiento guardado</b><small>${fmtMin(s.durationMin)} · ${sessionSets(s)} series · ${Math.round(sessionVolume(s)).toLocaleString('es-PE')} kg movidos</small></div></div>
+  return `<div class="done-box">${I('check')}<div><b>Entrenamiento guardado</b><small>${fmtMin(s.durationMin)} · ~${sessionKcal(s)} kcal · ${sessionSets(s)} series · ${Math.round(sessionVolume(s)).toLocaleString('es-PE')} kg movidos</small></div></div>
           <button class="btn ghost block" data-action="resume">Reanudar cronómetro</button>`;
 }
 
@@ -687,6 +699,7 @@ function viewHistorial() {
   <section class="stats">
     <div class="stat"><b>${last7.length}</b><span>días esta semana</span></div>
     <div class="stat"><b>${fmtMin(mins7)}</b><span>en el gym (7 días)</span></div>
+    <div class="stat"><b>${last7.reduce((a, h) => a + sessionKcal(h), 0).toLocaleString('es-PE')}</b><span>kcal (7 días)</span></div>
     <div class="stat"><b class="flame">${I('flame')}${streak}</b><span>días de racha</span></div>
   </section>
 
@@ -705,7 +718,7 @@ function viewHistorial() {
       <div class="hist ${open ? 'open' : ''}">
         <button class="hist-row" data-action="histToggle" data-date="${h.date}">
           <div><b class="cap">${shortDate(h.date)}</b><div class="muted small">${esc(ROUTINE[h.dayIdx]?.title || '')}</div></div>
-          <div class="right"><b>${h.durationMin ? fmtMin(h.durationMin) : (h.startedAt && !h.endedAt ? 'en curso' : '—')}</b><div class="muted small">${sessionSets(h)} ${sessionSets(h) === 1 ? "serie" : "series"} · ${Math.round(sessionVolume(h)).toLocaleString('es-PE')} kg</div></div>
+          <div class="right"><b>${h.durationMin ? fmtMin(h.durationMin) : (h.startedAt && !h.endedAt ? 'en curso' : '—')}</b><div class="muted small">~${sessionKcal(h)} kcal · ${sessionSets(h)} ${sessionSets(h) === 1 ? "serie" : "series"}</div></div>
         </button>
         ${open ? `<div class="hist-detail">${Object.values(h.exercises || {}).filter((e) => setsDone(e.sets)).map((e) =>
           `<div><b>${esc(e.name)}</b><div class="muted small">${e.sets.filter((x) => x.reps).map((x) => `${x.kg || 0} kg × ${x.reps}`).join(' · ')}</div></div>`).join('')
@@ -822,6 +835,14 @@ const ACTIONS = {
     saveSession(true);
     render();
     toast(`💪 Entrenamiento guardado: ${fmtMin(s.durationMin)}`);
+  },
+  resetTimer() {
+    const s = S.session;
+    if (!s?.startedAt || s.endedAt) return;
+    s.startedAt = Date.now();
+    saveSession(true);
+    updateTimer();
+    toast('Cronómetro en 0 · ¡a darle!');
   },
   resume() { S.session.endedAt = null; saveSession(true); render(); },
 

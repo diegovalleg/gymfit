@@ -356,3 +356,18 @@ label.check input { margin: 0; }
 .opt img, .opt-ph { width: 64px; height: 48px; border-radius: 8px; object-fit: cover; background: var(--card-2); }
 .opt small { display: block; color: var(--muted); font-size: 12px; }
 .opt .ic { color: var(--accent); }
+
+/* Calorías y reiniciar */
+.kcal-live { font-size: 13px; color: var(--amber); font-weight: 700; font-variant-numeric: tabular-nums; }
+.link-btn { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; background: none; border: 0; color: var(--muted); font-size: 14px; font-weight: 600; margin-top: 4px; }
+.stats { grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 420px) { .stats { grid-template-columns: repeat(4, 1fr); } }
+
+/* Solo vertical: en horizontal (teléfono) se tapa la app */
+.rotate-lock { display: none; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .rotate-lock { display: flex; position: fixed; inset: 0; z-index: 100; background: var(--bg); flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--text); }
+  .rotate-lock svg { width: 48px; height: 48px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; transform: rotate(90deg); }
+  .rotate-lock p { margin: 0; font-weight: 700; }
+  #app, .toast { display: none !important; }
+}
