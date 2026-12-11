@@ -371,3 +371,6 @@ label.check input { margin: 0; }
   .rotate-lock p { margin: 0; font-weight: 700; }
   #app, .toast { display: none !important; }
 }
+
+.warn { background: rgba(255,176,32,.12); color: var(--amber); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+.ok-line { display: flex; gap: 8px; align-items: center; color: var(--accent); font-weight: 700; margin: 8px 0; }

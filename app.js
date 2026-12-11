@@ -10,6 +10,7 @@ import {
 import { firebaseConfig } from "./firebase-config.js";
 import { ROUTINE, DAY_NAMES, WEEK_ORDER, ALT_IMG } from "./routine.js";
 import { PHRASES, phraseFor } from "./phrases.js";
+import { VAPID_PUBLIC } from "./push-config.js";
 
 /* ---------- Firebase ---------- */
 const fbApp = initializeApp(firebaseConfig);
@@ -101,6 +102,7 @@ async function loadAll() {
     toast('Error cargando datos: ' + err.message);
     S.water = S.water || { date: S.today, ml: 0, logs: [] };
   }
+  await loadPushSub();
   S.ready = true;
   render();
   startTick();
@@ -259,6 +261,20 @@ function startRest(id) {
 function refreshBar() {
   const el = document.getElementById('bottomBar');
   if (el) el.innerHTML = bottomBarHTML();
+}
+
+const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function urlB64ToUint8(b64) {
+  const pad = '='.repeat((4 - (b64.length % 4)) % 4);
+  const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
+}
+async function loadPushSub() {
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    const sub = await reg?.pushManager?.getSubscription();
+    S.pushSub = sub ? JSON.stringify(sub) : null;
+  } catch (e) { S.pushSub = null; }
 }
 
 /* Los recordatorios (agua, frases, gym) llegan como notificaciones del iPhone vía Calendario (.ics). */
@@ -780,15 +796,20 @@ function viewPerfil() {
   </form>
 
   <section class="card">
-    <h3>Notificaciones en tu iPhone</h3>
-    <p class="muted small">Agua, frases y hora del gym llegan como notificaciones del iPhone, aunque la app esté cerrada. Se instalan una sola vez en tu Calendario.</p>
-    <ol class="steps">
-      <li>En la app Calendario crea un calendario llamado <b>GymFit</b>.</li>
-      <li>Abre esta página en <b>Safari</b> y toca el botón de abajo → <b>Agregar todo</b> → elige GymFit.</li>
-      <li>En Ajustes → Calendario → Alertas predeterminadas, verifica que las alertas estén activadas.</li>
-    </ol>
-    <button class="btn primary block" data-action="ics">${I('calendar')} Agregar notificaciones al iPhone</button>
-    <p class="muted small">${waterSlots().length} avisos al día (${minToHHMM(waterSlots()[0] ?? 0)} a ${minToHHMM(waterSlots().at(-1) ?? 0)}) con agua${p.phrasesOn !== false ? ' y una frase distinta cada hora' : ''}, + aviso de gym a las ${p.gymTime} de lunes a sábado. Si cambias horarios, borra el calendario GymFit y vuelve a agregarlo.</p>
+    <h3>Notificaciones de GymFit</h3>
+    <p class="muted small">Agua + frase cada hora (8:00 a 22:00) y la hora del gym de lunes a sábado. Llegan al iPhone aunque la app esté cerrada.</p>
+    ${!isStandalone() ? `<p class="warn">Primero agrega GymFit a la pantalla de inicio (Compartir → Agregar a inicio) y ábrela desde el icono.</p>` : ''}
+    ${S.pushSub ? `
+      <p class="ok-line">${I('check')} Notificaciones activadas en este iPhone</p>
+      ${S.showPushKey ? `
+      <ol class="steps">
+        <li>Toca <b>Copiar código</b>.</li>
+        <li>Abre <b>github.com/diegovalleg/gymfit/settings/secrets/actions</b> → <b>New repository secret</b>.</li>
+        <li>Name: <b>PUSH_SUBSCRIPTION</b> · Secret: pega el código → <b>Add secret</b>.</li>
+      </ol>
+      <button class="btn primary block" data-action="copyPush">${I('check')} Copiar código</button>` : `<button class="link-btn" data-action="showPushKey">Ver código para GitHub</button>`}
+    ` : `<button class="btn primary block" data-action="enablePush" ${isStandalone() ? '' : 'disabled'}>${I('bell')} Activar notificaciones</button>`}
+    <button class="link-btn" data-action="ics">${I('calendar')} Alternativa: usar el Calendario</button>
   </section>
 
   <button class="btn ghost block" data-action="logout">Cerrar sesión</button>
@@ -949,6 +970,28 @@ const ACTIONS = {
   histToggle(el) { S.openHist = S.openHist === el.dataset.date ? null : el.dataset.date; render(); },
 
   ics() { downloadICS(); },
+  async enablePush() {
+    try {
+      if (!('Notification' in window) || !('PushManager' in window)) {
+        toast('Este iPhone no permite notificaciones web. Actualiza a iOS 16.4 o más y abre GymFit desde el icono.'); return;
+      }
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') { toast('Permiso denegado. Actívalo en Ajustes → Notificaciones → GymFit.'); return; }
+      const reg = await navigator.serviceWorker.ready;
+      const sub = (await reg.pushManager.getSubscription()) ||
+        await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8(VAPID_PUBLIC) });
+      S.pushSub = JSON.stringify(sub);
+      S.showPushKey = true;
+      await setDoc(doc(db, 'users', S.user.uid), { push: { sub: S.pushSub, at: Date.now() } }, { merge: true });
+      reg.showNotification('GymFit', { body: 'Notificaciones activadas ✓', icon: 'icons/icon-192.png' });
+      render();
+    } catch (e) { toast('No se pudo activar: ' + e.message); }
+  },
+  showPushKey() { S.showPushKey = true; render(); },
+  async copyPush() {
+    try { await navigator.clipboard.writeText(S.pushSub); toast('Código copiado ✓ Pégalo en GitHub'); }
+    catch (e) { toast('No se pudo copiar'); }
+  },
   async logout() { clearInterval(S._t); await signOut(auth); }
 };
 

@@ -1,6 +1,6 @@
-const CACHE = 'gymfit-v12';
+const CACHE = 'gymfit-v13';
 const ASSETS = [
-  './', './index.html', './styles.css', './app.js', './routine.js', './phrases.js', './firebase-config.js',
+  './', './index.html', './styles.css', './app.js', './routine.js', './phrases.js', './push-config.js', './firebase-config.js',
   './manifest.json', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'
 ];
 
@@ -39,4 +39,13 @@ self.addEventListener('notificationclick', (e) => {
       cs.length ? cs[0].focus() : self.clients.openWindow('./')
     )
   );
+});
+
+// Notificaciones push (enviadas cada hora desde GitHub Actions)
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { title: 'GymFit', body: e.data?.text() }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'GymFit', {
+    body: d.body || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: d.tag || 'gymfit'
+  }));
 });

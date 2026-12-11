@@ -1,0 +1,31 @@
+name: Notificaciones GymFit
+
+on:
+  schedule:
+    - cron: '0 13-23 * * *'   # 8:00–18:00 Lima: agua + frase
+    - cron: '0 0-3 * * *'     # 19:00–22:00 Lima: agua + frase
+    - cron: '45 12 * * 1-6'   # 7:45 Lima lun–sáb: hora del gym
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: 'agua o gym'
+        default: 'agua'
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save web-push@3
+      - run: node scripts/notify.mjs
+        env:
+          VAPID_PUBLIC_KEY: 'BHcqkntwAKhgRwrNzs0-acP0Z99A1LzHUApaF3fuHyRnGj5R1slRrtJ7pN4vsrfZrSawZhD6p-5QxLt5Ivh3_3c'
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          PUSH_SUBSCRIPTION: ${{ secrets.PUSH_SUBSCRIPTION }}
+          SCHEDULE: ${{ github.event.schedule }}
+          KIND: ${{ inputs.kind }}
+          WATER_ML: '350'
