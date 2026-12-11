@@ -572,13 +572,28 @@ function viewHoy() {
     ${WEEK_ORDER.map((i) => {
       const w = ROUTINE[i];
       const isToday = i === new Date().getDay();
-      return `<button class="week-row ${i === dayIdx ? 'on' : ''}" data-action="pickWeekDay" data-day="${i}" ${locked ? 'disabled' : ''} ${i === dayIdx ? 'aria-current="true"' : ''}>
+      const open = S.previewDay === i;
+      return `<div class="week-item ${open ? 'open' : ''}">
+      <button class="week-row ${i === dayIdx ? 'on' : ''}" data-action="previewDay" data-day="${i}" aria-expanded="${open}" ${i === dayIdx ? 'aria-current="true"' : ''}>
         <span class="wd">${DAY_NAMES[i].slice(0, 3)}${isToday ? '<i class="dot" aria-label="hoy"></i>' : ''}</span>
         <span class="wt">${esc(w.title)}</span>
         <span class="tag ${LEVEL_CLASS[w.level] || ''}">${esc(w.level || '')}</span>
-      </button>`;
+        <span class="chev">${ICON.chevron}</span>
+      </button>
+      ${open ? `<div class="week-preview">
+        ${w.exercises.length ? w.exercises.map((e) => `
+          <div class="pv-row">
+            ${e.img ? `<img src="img/${e.img}-0.jpg" alt="" loading="lazy" width="48" height="48">` : '<span class="pv-ph"></span>'}
+            <span><b>${esc(e.name)}</b><small>${e.sets} × ${esc(e.reps)} · descanso ${restFor(e)} s</small></span>
+          </div>`).join('') : ''}
+        <div class="pv-cardio">${I('walk')}<span>${esc(w.cardio)}</span></div>
+        ${i !== dayIdx ? (locked
+          ? '<p class="muted small">Ya empezaste el entrenamiento de hoy.</p>'
+          : `<button class="btn ghost block" data-action="pickWeekDay" data-day="${i}">Hacer esta rutina hoy</button>`) : '<p class="muted small">Es la rutina que estás haciendo hoy.</p>'}
+      </div>` : ''}
+      </div>`;
     }).join('')}
-    <p class="muted small">${locked ? 'Ya empezaste el entrenamiento de hoy.' : 'Toca un día para hacer esa rutina hoy.'}</p>
+    <p class="muted small">Toca un día para ver sus ejercicios.</p>
   </section>
 
   <section class="card quick-water">
@@ -1023,10 +1038,17 @@ const ACTIONS = {
     await persistWater();
   },
 
+  previewDay(el) {
+    const d = +el.dataset.day;
+    S.previewDay = S.previewDay === d ? null : d;
+    render();
+    if (S.previewDay === d) requestAnimationFrame(() => root.querySelector(`[data-action="previewDay"][data-day="${d}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  },
   pickWeekDay(el) {
     if (S.session?.startedAt) return;
     S.pickedDay = +el.dataset.day;
     S.openEx = null;
+    S.previewDay = null;
     if (S.session) { S.session.dayIdx = S.pickedDay; S.session.exercises = {}; saveSession(); }
     render(); window.scrollTo({ top: 0, behavior: 'smooth' });
   },
@@ -1123,7 +1145,6 @@ root.addEventListener('input', (e) => {
       s.dayIdx = currentDayIdx();
       s.startedAt = Date.now();
       const tb = document.getElementById('timerBlock'); if (tb) tb.innerHTML = timerBlockHTML();
-      root.querySelectorAll('.week-row').forEach((b) => { b.disabled = true; });
       saveSession(true);
     } else {
       saveSession();

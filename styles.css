@@ -399,3 +399,22 @@ label.check input { margin: 0; }
 .sum-row.full .sum-state { color: var(--accent); }
 .sum-row.part .sum-state { color: var(--amber); }
 .sum-quote { text-align: center; font-weight: 600; color: var(--muted); margin: 4px 8px; }
+
+/* Sin zoom con doble toque (el pellizco sigue funcionando) */
+html, body, button, input, select, label, a, .card { touch-action: manipulation; }
+
+/* Semana desplegable */
+.week-item { border-bottom: 1px solid var(--line); }
+.week-item:last-of-type { border-bottom: 0; }
+.week-item .week-row { border-bottom: 0; grid-template-columns: 48px 1fr auto 20px; }
+.chev { display: grid; place-items: center; color: var(--muted); transition: transform .2s ease-out; }
+.chev svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
+.week-item.open .chev { transform: rotate(180deg); }
+.week-preview { padding: 0 0 14px; display: flex; flex-direction: column; gap: 8px; animation: reveal .2s ease-out; }
+.pv-row { display: grid; grid-template-columns: 48px 1fr; gap: 10px; align-items: center; }
+.pv-row img, .pv-ph { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; background: var(--card-2); }
+.pv-row b { display: block; font-size: 14px; }
+.pv-row small { display: block; font-size: 12px; color: var(--muted); }
+.pv-cardio { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); padding: 4px 0; }
+.pv-cardio .ic { color: var(--accent); }
+.week-row, .ex { scroll-margin-top: calc(80px + var(--safe-t)); }

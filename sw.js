@@ -1,4 +1,4 @@
-const CACHE = 'gymfit-v15';
+const CACHE = 'gymfit-v16';
 const ASSETS = [
   './', './index.html', './styles.css', './app.js', './routine.js', './phrases.js', './push-config.js', './firebase-config.js',
   './manifest.json', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'
